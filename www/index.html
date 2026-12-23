@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Impostor — Pass &amp; Play Word Game</title>
+  <style>
+    :root {
+      --bg: #F6F4EF;
+      --surface: #FFFFFF;
+      --surface-subtle: #EFECE5;
+      --ink: #1B1E23;
+      --ink-muted: #626873;
+      --border: #E2DDD3;
+      --accent: #D6492C;
+      --accent-dark: #B53920;
+      --accent-soft: #FCECE8;
+      --shadow-sm: 0 2px 8px rgba(27, 30, 35, 0.06);
+      --shadow-md: 0 10px 28px rgba(27, 30, 35, 0.10);
+      --shadow-lg: 0 18px 42px rgba(27, 30, 35, 0.16);
+      --radius: 18px;
+      --radius-sm: 12px;
+
+      /* Dynamic theme variables updated per player */
+      --page-bg: #F6F4EF;
+      --card-bg: #F2C94C;
+      --card-ink: #1B1E23;
+      --card-muted: rgba(27, 30, 35, 0.62);
+      --card-avatar-bg: rgba(27, 30, 35, 0.12);
+      --card-back-bg: #FFFFFF;
+      --card-back-border: #E0B534;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--page-bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s ease;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      min-height: 40px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.04em;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid rgba(27, 30, 35, 0.12);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      height: 38px;
+      min-width: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn:hover {
+      background: #FFFFFF;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Setup Sections */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-row + .panel-row {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .label-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .label-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .label-desc {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Stepper */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-subtle);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .stepper-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .stepper-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .stepper-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .stepper-val {
+      min-width: 28px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #D5D0C6;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      background: #FFFFFF;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--ink);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    /* Player Names Accordion */
+    .names-toggle {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .text-link-btn {
+      appearance: none;
+      border: none;
+      background: none;
+      padding: 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .names-grid {
+      display: none;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .names-grid.open {
+      display: grid;
+    }
+
+    .name-input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .name-input:focus {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    /* Categories */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .quick-btn {
+      appearance: none;
+      border: none;
+      background: none;
+      padding: 2px 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .quick-btn:hover {
+      color: var(--ink);
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 9px;
+      padding: 10px 11px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.08s ease;
+    }
+
+    .cat-item:active {
+      transform: scale(0.98);
+    }
+
+    .cat-item.selected {
+      border-color: var(--ink);
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(27, 30, 35, 0.06);
+    }
+
+    .cat-checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid #BFB9AC;
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cat-item.selected .cat-checkbox {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .cat-checkbox svg {
+      width: 12px;
+      height: 12px;
+      stroke: #FFFFFF;
+      stroke-width: 3;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .cat-item.selected .cat-checkbox svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .cat-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cat-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-count {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    .setup-footer {
+      margin-top: auto;
+      padding-top: 8px;
+    }
+
+    .error-hint {
+      text-align: center;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      min-height: 18px;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      border-radius: 15px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(214, 73, 44, 0.25);
+      transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-dark);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-dark {
+      width: 100%;
+      padding: 16px 20px;
+      border: none;
+      border-radius: 15px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-dark:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn-dark:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.985);
+    }
+
+    /* Pass & Reveal Screen */
+    .progress-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(27, 30, 35, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* 3D Flip Card */
+    .card-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      perspective: 1200px;
+      margin: 4px 0 20px;
+    }
+
+    .flip-card {
+      width: 100%;
+      max-width: 360px;
+      height: 390px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .flip-card * {
+      pointer-events: none;
+    }
+
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+    }
+
+    .card-front {
+      background: var(--card-bg);
+      color: var(--card-ink);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.18) 0%, transparent 50%),
+        radial-gradient(circle at 85% 85%, rgba(0, 0, 0, 0.10) 0%, transparent 55%);
+    }
+
+    .card-front-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .player-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 24px;
+      background: var(--card-avatar-bg);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--card-ink);
+    }
+
+    .card-player-name {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.025em;
+      margin: 0;
+      word-break: break-word;
+      color: var(--card-ink);
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: var(--card-back-bg);
+      border: 3px solid var(--card-back-border);
+      color: var(--ink);
+    }
+
+    .card-back.is-impostor {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .secret-word-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 0 10px;
+    }
+
+    .secret-word {
+      font-size: 40px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin: 0;
+      word-break: break-word;
+      color: var(--ink);
+    }
+
+    .card-back.is-impostor .secret-word {
+      color: var(--accent-dark);
+      font-size: 30px;
+    }
+
+    .secret-hint {
+      font-size: 19px;
+      font-weight: 700;
+      color: #6B2314;
+      margin: 0;
+      padding: 8px 18px;
+      border-radius: 12px;
+      background: rgba(214, 73, 44, 0.12);
+    }
+
+    .secret-hint:empty {
+      display: none;
+    }
+
+    .reveal-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: auto;
+    }
+
+    .helper-note {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      min-height: 20px;
+    }
+
+    /* Discussion & Final Reveal Screen */
+    .discuss-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .discuss-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: var(--surface-subtle);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+    }
+
+    .discuss-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .discuss-sub {
+      font-size: 14.5px;
+      color: var(--ink-muted);
+      margin: 0;
+      max-width: 300px;
+    }
+
+    .starter-box {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .starter-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .starter-name {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* Result Reveal */
+    .result-box {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp 0.28s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+
+    .result-row.impostor-row {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .result-row-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-row.impostor-row .result-row-label {
+      color: var(--accent-dark);
+    }
+
+    .result-row-val {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .result-row.impostor-row .result-row-val {
+      color: var(--accent-dark);
+    }
+
+    .result-cat {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .btn-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(27, 30, 35, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 8px;
+    }
+
+    .modal-text {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin: 0 0 18px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 360px) {
+      .category-grid {
+        grid-template-columns: 1fr;
+      }
+      .flip-card {
+        height: 350px;
+      }
+      .secret-word {
+        font-size: 32px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">?</div>
+        <div>
+          <h1 class="brand-title">Impostor</h1>
+          <div class="brand-sub" id="topbarSub">Pass &amp; Play</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="icon-btn" id="soundToggleBtn" aria-label="Toggle sound">
+          <span id="soundIcon" style="display:grid;place-items:center;"></span>
+        </button>
+        <button type="button" class="icon-btn" id="exitRoundBtn" style="display:none;">
+          Exit
+        </button>
+      </div>
+    </header>
+
+    <!-- SCREEN 1: SETUP -->
+    <main id="setupScreen" class="screen active">
+      <section class="panel" aria-label="Game settings">
+        <div class="panel-row">
+          <div class="label-group">
+            <span class="label-title">Players</span>
+            <span class="label-desc">Pass one phone around</span>
+          </div>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" id="playersMinus" aria-label="Decrease players">−</button>
+            <span class="stepper-val" id="playersVal">5</span>
+            <button type="button" class="stepper-btn" id="playersPlus" aria-label="Increase players">+</button>
+          </div>
+        </div>
+
+        <div class="panel-row">
+          <div class="label-group">
+            <span class="label-title">Impostors</span>
+            <span class="label-desc">Players who don't know the word</span>
+          </div>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" id="impostorsMinus" aria-label="Decrease impostors">−</button>
+            <span class="stepper-val" id="impostorsVal">1</span>
+            <button type="button" class="stepper-btn" id="impostorsPlus" aria-label="Increase impostors">+</button>
+          </div>
+        </div>
+
+        <div class="panel-row">
+          <div class="label-group">
+            <span class="label-title">Impostor gets a hint</span>
+            <span class="label-desc">Shows a one-word clue to help them blend in</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="hintToggle" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="names-toggle">
+          <button type="button" class="text-link-btn" id="toggleNamesBtn">
+            Edit player names ▾
+          </button>
+          <div class="names-grid" id="namesGrid"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Word categories">
+        <div class="section-head">
+          <h2 class="section-title">Categories</h2>
+          <div class="quick-actions">
+            <button type="button" class="quick-btn" id="selectAllCats">All</button>
+            <button type="button" class="quick-btn" id="clearAllCats">None</button>
+          </div>
+        </div>
+        <div class="category-grid" id="categoryGrid"></div>
+      </section>
+
+      <div class="setup-footer">
+        <div class="error-hint" id="setupError"></div>
+        <button type="button" class="btn-primary" id="startGameBtn">Start Round</button>
+      </div>
+    </main>
+
+    <!-- SCREEN 2: PASS & REVEAL -->
+    <main id="revealScreen" class="screen">
+      <div class="progress-bar-wrap">
+        <div class="progress-meta">
+          <span id="progressText">Player 1 of 5</span>
+          <span id="revealStatusText">Hidden</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width: 20%;"></div>
+        </div>
+      </div>
+
+      <div class="card-stage">
+        <div class="flip-card" id="flipCard" role="button" tabindex="0" aria-label="Tap anywhere on the card to reveal">
+          <!-- Front (Hidden) -->
+          <div class="card-face card-front">
+            <div class="card-front-center">
+              <div class="player-avatar" id="cardAvatar">1</div>
+              <h2 class="card-player-name" id="cardPlayerName">Player 1</h2>
+            </div>
+          </div>
+
+          <!-- Back (Revealed) -->
+          <div class="card-face card-back" id="cardBack">
+            <div class="secret-word-wrap">
+              <h2 class="secret-word" id="secretWordText">Momo</h2>
+              <p class="secret-hint" id="secretHintText"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal-actions">
+        <div class="helper-note" id="revealHelper"></div>
+        <button type="button" class="btn-dark" id="nextPlayerBtn" disabled>
+          Next Person →
+        </button>
+      </div>
+    </main>
+
+    <!-- SCREEN 3: DISCUSSION & IMPOSTOR REVEAL -->
+    <main id="discussScreen" class="screen">
+      <div class="discuss-card">
+        <div class="discuss-icon" id="discussIcon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </div>
+
+        <div id="preRevealBlock" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:14px;">
+          <h2 class="discuss-title">Time to Discuss</h2>
+          <p class="discuss-sub">Go around giving clues, then vote out who you think is the impostor.</p>
+
+          <div class="starter-box">
+            <span class="starter-label">Goes First</span>
+            <span class="starter-name" id="starterPlayerName">Player 1</span>
+          </div>
+
+          <div class="btn-stack" style="margin-top: 6px;">
+            <button type="button" class="btn-primary" id="revealImpostorBtn">Reveal Impostor</button>
+          </div>
+        </div>
+
+        <div id="postRevealBlock" class="result-box" style="display:none;">
+          <div class="result-row impostor-row">
+            <div class="result-row-label" id="resultImpostorLabel">The Impostor</div>
+            <div class="result-row-val" id="resultImpostorNames">Player 3</div>
+          </div>
+
+          <div class="result-row">
+            <div class="result-row-label">Secret Word</div>
+            <div class="result-row-val" id="resultSecretWord">Momo</div>
+            <div class="result-cat" id="resultCategory">Food &amp; Drinks</div>
+          </div>
+
+          <div class="btn-stack">
+            <button type="button" class="btn-primary" id="playAgainBtn">Play Again</button>
+            <button type="button" class="btn-secondary" id="backToSetupBtn">Change Settings</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Exit Confirmation Modal -->
+  <div class="modal-backdrop" id="exitModal" role="dialog" aria-modal="true" aria-labelledby="exitModalTitle">
+    <div class="modal-card">
+      <h3 class="modal-title" id="exitModalTitle">End this round?</h3>
+      <p class="modal-text">You'll go back to the setup screen and the current word will be discarded.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="cancelExitBtn">Keep Playing</button>
+        <button type="button" class="btn-primary" id="confirmExitBtn" style="padding:13px 16px;">End Round</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // Vibrant, high-contrast per-player card & matching background palettes
+      const CARD_THEMES = [
+        {
+          name: "Yellow",
+          pageBg: "#FCF5D8",
+          cardBg: "#F3C638",
+          cardInk: "#1B1E23",
+          avatarBg: "rgba(27, 30, 35, 0.12)",
+          backBorder: "#E0B224"
+        },
+        {
+          name: "Purple",
+          pageBg: "#EFEAFD",
+          cardBg: "#6B46C1",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#6B46C1"
+        },
+        {
+          name: "Teal",
+          pageBg: "#E4F5F2",
+          cardBg: "#1A7F74",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#1A7F74"
+        },
+        {
+          name: "Coral",
+          pageBg: "#FDECE8",
+          cardBg: "#D95338",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#D95338"
+        },
+        {
+          name: "Blue",
+          pageBg: "#E7F0FD",
+          cardBg: "#2B6CB0",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#2B6CB0"
+        },
+        {
+          name: "Green",
+          pageBg: "#E6F6EC",
+          cardBg: "#25855A",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#25855A"
+        },
+        {
+          name: "Rose",
+          pageBg: "#FCEBF2",
+          cardBg: "#B8326A",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#B8326A"
+        },
+        {
+          name: "Orange",
+          pageBg: "#FDF0E4",
+          cardBg: "#DD6B20",
+          cardInk: "#FFFFFF",
+          avatarBg: "rgba(255, 255, 255, 0.18)",
+          backBorder: "#DD6B20"
+        }
+      ];
+
+      // Curated everyday word bank: [secretWord, oneWordHint]
+      const CATEGORIES = [
+        {
+          id: "food",
+          name: "Food & Drinks",
+          words: [
+            ["Momo", "Steamed"], ["Chowmein", "Noodles"], ["Dal Bhat", "Plate"],
+            ["Samosa", "Triangle"], ["Pani Puri", "Crispy"], ["Biryani", "Rice"],
+            ["Pizza", "Slice"], ["Burger", "Bun"], ["Sel Roti", "Festival"],
+            ["Pakoda", "Fried"], ["Ice Cream", "Cone"], ["Milk Tea", "Cup"],
+            ["Coffee", "Caffeine"], ["Mango", "Summer"], ["Banana", "Peel"],
+            ["Fried Rice", "Wok"], ["Noodles", "Fork"], ["Paratha", "Flatbread"],
+            ["Lassi", "Yogurt"], ["Chocolate", "Sweet"], ["Cake", "Birthday"],
+            ["Sandwich", "Bread"], ["Popcorn", "Movie"], ["Jalebi", "Syrup"],
+            ["Omelette", "Egg"], ["French Fries", "Potato"], ["Watermelon", "Seeds"],
+            ["Apple", "Orchard"]
+          ]
+        },
+        {
+          id: "places",
+          name: "Places",
+          words: [
+            ["Hospital", "Emergency"], ["School", "Classroom"], ["Airport", "Runway"],
+            ["Temple", "Bell"], ["Bus Park", "Ticket"], ["Cinema Hall", "Screen"],
+            ["Supermarket", "Cart"], ["Restaurant", "Menu"], ["Gym", "Weights"],
+            ["Police Station", "Report"], ["Bank", "Vault"], ["Hotel", "Reception"],
+            ["Pharmacy", "Medicine"], ["Petrol Pump", "Fuel"], ["Stadium", "Crowd"],
+            ["Library", "Quiet"], ["Park", "Bench"], ["Beach", "Sand"],
+            ["Mountain", "Peak"], ["College", "Campus"], ["Barber Shop", "Mirror"],
+            ["Bakery", "Oven"], ["Market", "Bargain"], ["Zoo", "Cages"],
+            ["Swimming Pool", "Chlorine"], ["Wedding Hall", "Stage"]
+          ]
+        },
+        {
+          id: "objects",
+          name: "Everyday Objects",
+          words: [
+            ["Toothbrush", "Morning"], ["Umbrella", "Rain"], ["Backpack", "Straps"],
+            ["Phone Charger", "Battery"], ["Sunglasses", "Shade"], ["Pillow", "Sleep"],
+            ["Mirror", "Reflection"], ["Scissors", "Cut"], ["Key", "Pocket"],
+            ["Wallet", "Cash"], ["Watch", "Wrist"], ["Headphones", "Audio"],
+            ["Water Bottle", "Thirst"], ["Blanket", "Winter"], ["Soap", "Foam"],
+            ["Comb", "Hair"], ["Notebook", "Pages"], ["Pen", "Ink"],
+            ["Fan", "Breeze"], ["Padlock", "Security"], ["Helmet", "Safety"],
+            ["Flashlight", "Dark"], ["Coffee Mug", "Handle"], ["Shoes", "Laces"],
+            ["Towel", "Dry"], ["Broom", "Floor"], ["Alarm Clock", "Wake"]
+          ]
+        },
+        {
+          id: "animals",
+          name: "Animals",
+          words: [
+            ["Dog", "Loyal"], ["Cat", "Whiskers"], ["Cow", "Milk"],
+            ["Elephant", "Trunk"], ["Tiger", "Stripes"], ["Monkey", "Tree"],
+            ["Eagle", "Sky"], ["Snake", "Venom"], ["Frog", "Pond"],
+            ["Horse", "Saddle"], ["Goat", "Horns"], ["Rabbit", "Burrow"],
+            ["Dolphin", "Smart"], ["Penguin", "Ice"], ["Lion", "Mane"],
+            ["Butterfly", "Wings"], ["Mosquito", "Night"], ["Spider", "Web"],
+            ["Parrot", "Talk"], ["Peacock", "Feathers"], ["Crocodile", "River"],
+            ["Shark", "Fin"], ["Bear", "Cave"], ["Camel", "Desert"],
+            ["Owl", "Nocturnal"], ["Chicken", "Farm"], ["Panda", "Bamboo"]
+          ]
+        },
+        {
+          id: "jobs",
+          name: "Jobs & Roles",
+          words: [
+            ["Doctor", "Stethoscope"], ["Teacher", "Chalk"], ["Police Officer", "Uniform"],
+            ["Driver", "Steering"], ["Chef", "Kitchen"], ["Pilot", "Cockpit"],
+            ["Barber", "Trim"], ["Farmer", "Harvest"], ["Engineer", "Design"],
+            ["Singer", "Microphone"], ["Actor", "Script"], ["Footballer", "Jersey"],
+            ["Shopkeeper", "Counter"], ["Nurse", "Care"], ["Lawyer", "Court"],
+            ["Photographer", "Lens"], ["Mechanic", "Wrench"], ["Tailor", "Stitch"],
+            ["Electrician", "Wires"], ["Dentist", "Teeth"], ["Judge", "Gavel"],
+            ["Firefighter", "Ladder"], ["Soldier", "Border"], ["YouTuber", "Channel"],
+            ["Waiter", "Tray"], ["Security Guard", "Gate"]
+          ]
+        },
+        {
+          id: "sports",
+          name: "Sports & Games",
+          words: [
+            ["Cricket", "Wicket"], ["Football", "Goal"], ["Basketball", "Hoop"],
+            ["Badminton", "Shuttle"], ["Table Tennis", "Paddle"], ["Chess", "King"],
+            ["Ludo", "Dice"], ["Carrom", "Striker"], ["Swimming", "Laps"],
+            ["Volleyball", "Net"], ["Boxing", "Gloves"], ["Running", "Track"],
+            ["Cycling", "Pedal"], ["PUBG", "Parachute"], ["Free Fire", "Squad"],
+            ["Playing Cards", "Deck"], ["Hide and Seek", "Count"], ["Tennis", "Racket"],
+            ["Kabaddi", "Raid"], ["Tug of War", "Rope"], ["Wrestling", "Ring"],
+            ["Bowling", "Pins"], ["Archery", "Target"], ["Chess Clock", "Timer"]
+          ]
+        },
+        {
+          id: "tech",
+          name: "Tech & Apps",
+          words: [
+            ["YouTube", "Subscribe"], ["Instagram", "Reels"], ["TikTok", "Scroll"],
+            ["WhatsApp", "Chat"], ["Facebook", "Feed"], ["Wi-Fi", "Router"],
+            ["Bluetooth", "Pair"], ["Laptop", "Hinge"], ["Smartphone", "Touch"],
+            ["Power Bank", "Portable"], ["Google Maps", "Route"], ["Netflix", "Series"],
+            ["Spotify", "Playlist"], ["Camera", "Shutter"], ["Keyboard", "Typing"],
+            ["Earbuds", "Case"], ["Calculator", "Numbers"], ["Drone", "Aerial"],
+            ["Smart Watch", "Steps"], ["Password", "Secret"], ["Selfie", "Front"],
+            ["Screenshot", "Capture"], ["Printer", "Paper"], ["USB Cable", "Port"],
+            ["Speaker", "Volume"]
+          ]
+        },
+        {
+          id: "characters",
+          name: "Movies & Heroes",
+          words: [
+            ["Spider-Man", "Web"], ["Batman", "Gotham"], ["Iron Man", "Armor"],
+            ["Harry Potter", "Wand"], ["Naruto", "Ninja"], ["Doraemon", "Pocket"],
+            ["Tom and Jerry", "Chase"], ["Mr. Bean", "Silent"], ["Joker", "Clown"],
+            ["Superman", "Cape"], ["Hulk", "Green"], ["Pikachu", "Thunder"],
+            ["Shinchan", "Naughty"], ["Goku", "Saiyan"], ["Ben 10", "Watch"],
+            ["Jack Sparrow", "Pirate"], ["Thanos", "Snap"], ["Mickey Mouse", "Ears"],
+            ["Kung Fu Panda", "Dragon"], ["John Wick", "Suit"], ["Sherlock Holmes", "Detective"],
+            ["Captain America", "Shield"], ["Thor", "Hammer"], ["Shrek", "Swamp"]
+          ]
+        },
+        {
+          id: "transport",
+          name: "Vehicles",
+          words: [
+            ["Bus", "Stop"], ["Motorcycle", "Kickstand"], ["Bicycle", "Chain"],
+            ["Airplane", "Clouds"], ["Helicopter", "Blades"], ["Scooter", "City"],
+            ["Taxi", "Meter"], ["Ambulance", "Siren"], ["Fire Truck", "Hose"],
+            ["Boat", "Oar"], ["Ship", "Anchor"], ["Train", "Tracks"],
+            ["Auto Rickshaw", "Three"], ["Tractor", "Field"], ["Jeep", "Offroad"],
+            ["Cable Car", "Hill"], ["Submarine", "Deep"], ["Rocket", "Space"],
+            ["Truck", "Cargo"], ["School Bus", "Yellow"], ["Van", "Sliding"],
+            ["Electric Car", "Silent"]
+          ]
+        },
+        {
+          id: "nature",
+          name: "Nature & Weather",
+          words: [
+            ["Rain", "Puddle"], ["Rainbow", "Colors"], ["Earthquake", "Shake"],
+            ["Thunder", "Boom"], ["Snow", "Cold"], ["River", "Flow"],
+            ["Waterfall", "Mist"], ["Forest", "Shade"], ["Moon", "Night"],
+            ["Sun", "Heat"], ["Volcano", "Lava"], ["Fog", "Hazy"],
+            ["Wind", "Breeze"], ["Cloud", "Float"], ["Star", "Twinkle"],
+            ["Desert", "Dry"], ["Island", "Surrounded"], ["Flood", "Overflow"],
+            ["Lightning", "Flash"], ["Sunrise", "East"], ["Ocean", "Salty"],
+            ["Cave", "Echo"], ["Tree", "Roots"], ["Fire", "Smoke"]
+          ]
+        }
+      ];
+
+      // State
+      const state = {
+        playerCount: 5,
+        impostorCount: 1,
+        giveImpostorHint: true,
+        selectedCats: new Set(CATEGORIES.map((c) => c.id)),
+        playerNames: [],
+        namesOpen: false,
+        soundOn: true,
+        usedWordKeys: new Set(),
+
+        // Active round state
+        round: null,
+        currentIndex: 0,
+        isFlipped: false,
+        hasSeenCurrent: false,
+        isTransitioning: false
+      };
+
+      // Persistence helpers
+      const STORAGE_KEY = "impostor_pass_play_v1";
+
+      function loadPrefs() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.playerCount === "number" && saved.playerCount >= 3 && saved.playerCount <= 12) {
+            state.playerCount = saved.playerCount;
+          }
+          if (typeof saved.impostorCount === "number") {
+            state.impostorCount = clampImpostors(saved.impostorCount, state.playerCount);
+          }
+          if (typeof saved.giveImpostorHint === "boolean") {
+            state.giveImpostorHint = saved.giveImpostorHint;
+          }
+          if (typeof saved.soundOn === "boolean") {
+            state.soundOn = saved.soundOn;
+          }
+          if (Array.isArray(saved.playerNames)) {
+            state.playerNames = saved.playerNames.slice(0, 12);
+          }
+          if (Array.isArray(saved.selectedCats)) {
+            const validIds = new Set(CATEGORIES.map((c) => c.id));
+            const filtered = saved.selectedCats.filter((id) => validIds.has(id));
+            state.selectedCats = new Set(filtered);
+          }
+        } catch (e) {
+          // Ignore storage errors in sandboxed iframes
+        }
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              playerCount: state.playerCount,
+              impostorCount: state.impostorCount,
+              giveImpostorHint: state.giveImpostorHint,
+              soundOn: state.soundOn,
+              playerNames: state.playerNames,
+              selectedCats: Array.from(state.selectedCats)
+            })
+          );
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      // Web Audio synthesized sound effects
+      let audioCtx = null;
+
+      function getAudioCtx() {
+        if (!state.soundOn) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playFlipSound(opening) {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(opening ? 320 : 420, now);
+        osc.frequency.exponentialRampToValueAtTime(opening ? 520 : 260, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      function playRevealChord() {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [293.66, 369.99, 440].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.05);
+          gain.gain.setValueAtTime(0.07, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.05);
+          osc.stop(now + i * 0.05 + 0.36);
+        });
+      }
+
+      // DOM Refs
+      const els = {
+        setupScreen: document.getElementById("setupScreen"),
+        revealScreen: document.getElementById("revealScreen"),
+        discussScreen: document.getElementById("discussScreen"),
+        topbarSub: document.getElementById("topbarSub"),
+        soundToggleBtn: document.getElementById("soundToggleBtn"),
+        soundIcon: document.getElementById("soundIcon"),
+        exitRoundBtn: document.getElementById("exitRoundBtn"),
+
+        playersMinus: document.getElementById("playersMinus"),
+        playersPlus: document.getElementById("playersPlus"),
+        playersVal: document.getElementById("playersVal"),
+        impostorsMinus: document.getElementById("impostorsMinus"),
+        impostorsPlus: document.getElementById("impostorsPlus"),
+        impostorsVal: document.getElementById("impostorsVal"),
+        hintToggle: document.getElementById("hintToggle"),
+        toggleNamesBtn: document.getElementById("toggleNamesBtn"),
+        namesGrid: document.getElementById("namesGrid"),
+        categoryGrid: document.getElementById("categoryGrid"),
+        selectAllCats: document.getElementById("selectAllCats"),
+        clearAllCats: document.getElementById("clearAllCats"),
+        setupError: document.getElementById("setupError"),
+        startGameBtn: document.getElementById("startGameBtn"),
+
+        progressText: document.getElementById("progressText"),
+        revealStatusText: document.getElementById("revealStatusText"),
+        progressFill: document.getElementById("progressFill"),
+        flipCard: document.getElementById("flipCard"),
+        cardAvatar: document.getElementById("cardAvatar"),
+        cardPlayerName: document.getElementById("cardPlayerName"),
+        cardBack: document.getElementById("cardBack"),
+        secretWordText: document.getElementById("secretWordText"),
+        secretHintText: document.getElementById("secretHintText"),
+        revealHelper: document.getElementById("revealHelper"),
+        nextPlayerBtn: document.getElementById("nextPlayerBtn"),
+
+        preRevealBlock: document.getElementById("preRevealBlock"),
+        postRevealBlock: document.getElementById("postRevealBlock"),
+        starterPlayerName: document.getElementById("starterPlayerName"),
+        revealImpostorBtn: document.getElementById("revealImpostorBtn"),
+        resultImpostorLabel: document.getElementById("resultImpostorLabel"),
+        resultImpostorNames: document.getElementById("resultImpostorNames"),
+        resultSecretWord: document.getElementById("resultSecretWord"),
+        resultCategory: document.getElementById("resultCategory"),
+        playAgainBtn: document.getElementById("playAgainBtn"),
+        backToSetupBtn: document.getElementById("backToSetupBtn"),
+
+        exitModal: document.getElementById("exitModal"),
+        cancelExitBtn: document.getElementById("cancelExitBtn"),
+        confirmExitBtn: document.getElementById("confirmExitBtn")
+      };
+
+      const SOUND_ON_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+      const SOUND_OFF_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
+
+      function updateSoundIcon() {
+        els.soundIcon.innerHTML = state.soundOn ? SOUND_ON_SVG : SOUND_OFF_SVG;
+      }
+
+      function applyCardTheme(theme) {
+        const root = document.documentElement;
+        if (!theme) {
+          root.style.setProperty("--page-bg", "#F6F4EF");
+          return;
+        }
+        root.style.setProperty("--page-bg", theme.pageBg);
+        root.style.setProperty("--card-bg", theme.cardBg);
+        root.style.setProperty("--card-ink", theme.cardInk);
+        root.style.setProperty("--card-avatar-bg", theme.avatarBg);
+        root.style.setProperty("--card-back-border", theme.backBorder);
+      }
+
+      function maxImpostorsFor(players) {
+        return Math.max(1, Math.floor((players - 1) / 2));
+      }
+
+      function clampImpostors(val, players) {
+        return Math.min(Math.max(1, val), maxImpostorsFor(players));
+      }
+
+      function getPlayerName(idx) {
+        const custom = (state.playerNames[idx] || "").trim();
+        return custom || `Player ${idx + 1}`;
+      }
+
+      function showScreen(name) {
+        els.setupScreen.classList.toggle("active", name === "setup");
+        els.revealScreen.classList.toggle("active", name === "reveal");
+        els.discussScreen.classList.toggle("active", name === "discuss");
+        els.exitRoundBtn.style.display = name === "setup" ? "none" : "inline-flex";
+        els.topbarSub.textContent =
+          name === "setup"
+            ? "Pass & Play"
+            : name === "reveal"
+            ? "Tap Card to Peek"
+            : "Round in Progress";
+
+        if (name !== "reveal") {
+          applyCardTheme(null);
+        }
+      }
+
+      function renderSetup() {
+        const maxImp = maxImpostorsFor(state.playerCount);
+        if (state.impostorCount > maxImp) {
+          state.impostorCount = maxImp;
+        }
+
+        els.playersVal.textContent = String(state.playerCount);
+        els.playersMinus.disabled = state.playerCount <= 3;
+        els.playersPlus.disabled = state.playerCount >= 12;
+
+        els.impostorsVal.textContent = String(state.impostorCount);
+        els.impostorsMinus.disabled = state.impostorCount <= 1;
+        els.impostorsPlus.disabled = state.impostorCount >= maxImp;
+
+        els.hintToggle.checked = state.giveImpostorHint;
+        updateSoundIcon();
+
+        els.toggleNamesBtn.textContent = state.namesOpen
+          ? "Hide player names ▴"
+          : "Edit player names ▾";
+        els.namesGrid.classList.toggle("open", state.namesOpen);
+        renderNameInputs();
+
+        renderCategories();
+
+        const hasCat = state.selectedCats.size > 0;
+        els.startGameBtn.disabled = !hasCat;
+        els.setupError.textContent = hasCat ? "" : "Select at least one category to start.";
+      }
+
+      function renderNameInputs() {
+        els.namesGrid.innerHTML = "";
+        for (let i = 0; i < state.playerCount; i++) {
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "name-input";
+          input.maxLength = 18;
+          input.placeholder = `Player ${i + 1}`;
+          input.value = state.playerNames[i] || "";
+          input.setAttribute("aria-label", `Player ${i + 1} name`);
+          input.addEventListener("input", (e) => {
+            state.playerNames[i] = e.target.value;
+            savePrefs();
+          });
+          els.namesGrid.appendChild(input);
+        }
+      }
+
+      function renderCategories() {
+        els.categoryGrid.innerHTML = "";
+        CATEGORIES.forEach((cat) => {
+          const selected = state.selectedCats.has(cat.id);
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "cat-item" + (selected ? " selected" : "");
+          item.setAttribute("aria-pressed", String(selected));
+          item.innerHTML = `
+            <span class="cat-checkbox" aria-hidden="true">
+              <svg viewBox="0 0 16 16"><polyline points="3.5 8.5 6.5 11.5 12.5 4.5"></polyline></svg>
+            </span>
+            <span class="cat-info">
+              <span class="cat-name">${cat.name}</span>
+              <span class="cat-count">${cat.words.length} words</span>
+            </span>
+          `;
+          item.addEventListener("click", () => {
+            if (state.selectedCats.has(cat.id)) {
+              state.selectedCats.delete(cat.id);
+            } else {
+              state.selectedCats.add(cat.id);
+            }
+            savePrefs();
+            renderSetup();
+          });
+          els.categoryGrid.appendChild(item);
+        });
+      }
+
+      // Pick a word without repeating until pool is exhausted
+      function pickWord() {
+        const pool = [];
+        CATEGORIES.forEach((cat) => {
+          if (state.selectedCats.has(cat.id)) {
+            cat.words.forEach(([word, hint]) => {
+              pool.push({ category: cat.name, word, hint, key: `${cat.id}::${word}` });
+            });
+          }
+        });
+
+        let fresh = pool.filter((item) => !state.usedWordKeys.has(item.key));
+        if (fresh.length === 0) {
+          pool.forEach((item) => state.usedWordKeys.delete(item.key));
+          fresh = pool;
+        }
+
+        const chosen = fresh[Math.floor(Math.random() * fresh.length)];
+        state.usedWordKeys.add(chosen.key);
+        return chosen;
+      }
+
+      function startNewRound() {
+        if (state.selectedCats.size === 0) return;
+
+        const chosen = pickWord();
+        const names = [];
+        for (let i = 0; i < state.playerCount; i++) {
+          names.push(getPlayerName(i));
+        }
+
+        // Randomly pick impostor indices
+        const indices = Array.from({ length: state.playerCount }, (_, i) => i);
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        const impostorSet = new Set(indices.slice(0, state.impostorCount));
+        const starterIndex = Math.floor(Math.random() * state.playerCount);
+
+        // Shuffle card color order for this round so colors feel fresh
+        const themeOrder = CARD_THEMES.slice();
+        for (let i = themeOrder.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [themeOrder[i], themeOrder[j]] = [themeOrder[j], themeOrder[i]];
+        }
+
+        state.round = {
+          word: chosen.word,
+          hint: chosen.hint,
+          category: chosen.category,
+          names,
+          impostorSet,
+          starterName: names[starterIndex],
+          themeOrder
+        };
+        state.currentIndex = 0;
+        state.isFlipped = false;
+        state.hasSeenCurrent = false;
+        state.isTransitioning = false;
+
+        els.flipCard.classList.remove("is-flipped");
+        showScreen("reveal");
+        renderRevealCard();
+      }
+
+      function renderRevealCard() {
+        const r = state.round;
+        const idx = state.currentIndex;
+        const total = r.names.length;
+        const playerName = r.names[idx];
+        const isImpostor = r.impostorSet.has(idx);
+        const theme = r.themeOrder[idx % r.themeOrder.length];
+
+        applyCardTheme(theme);
+
+        els.progressText.textContent = `Player ${idx + 1} of ${total}`;
+        els.progressFill.style.width = `${((idx + 1) / total) * 100}%`;
+
+        els.cardAvatar.textContent = playerName.charAt(0).toUpperCase();
+        els.cardPlayerName.textContent = playerName;
+
+        // Populate back face: clean word-only for normal players, role + hint for impostor
+        els.cardBack.classList.toggle("is-impostor", isImpostor);
+
+        if (isImpostor) {
+          els.secretWordText.textContent = "You are the impostor";
+          els.secretHintText.textContent = state.giveImpostorHint
+            ? `Hint: ${r.hint}`
+            : "";
+        } else {
+          els.secretWordText.textContent = r.word;
+          els.secretHintText.textContent = "";
+        }
+
+        updateRevealControls();
+      }
+
+      function updateRevealControls() {
+        const isLast = state.currentIndex === state.round.names.length - 1;
+        els.revealStatusText.textContent = state.isFlipped ? "Revealed" : "Hidden";
+
+        if (!state.hasSeenCurrent) {
+          els.nextPlayerBtn.disabled = true;
+          els.nextPlayerBtn.textContent = isLast ? "Finish & Discuss →" : "Next Person →";
+          els.revealHelper.textContent = "Tap anywhere on the card to peek.";
+        } else {
+          els.nextPlayerBtn.disabled = false;
+          els.nextPlayerBtn.textContent = isLast
+            ? state.isFlipped
+              ? "Hide & Start Discussion →"
+              : "Start Discussion →"
+            : state.isFlipped
+            ? "Hide & Next Person →"
+            : "Next Person →";
+          els.revealHelper.textContent = isLast
+            ? "Everyone will be ready once you continue."
+            : `Tap below, then pass the phone to ${state.round.names[state.currentIndex + 1]}.`;
+        }
+      }
+
+      function toggleCardFlip() {
+        if (state.isTransitioning || !state.round) return;
+        state.isFlipped = !state.isFlipped;
+        if (state.isFlipped) {
+          state.hasSeenCurrent = true;
+        }
+        els.flipCard.classList.toggle("is-flipped", state.isFlipped);
+        playFlipSound(state.isFlipped);
+        updateRevealControls();
+      }
+
+      function advanceToNextPlayer() {
+        if (state.isTransitioning || !state.hasSeenCurrent || !state.round) return;
+        const isLast = state.currentIndex === state.round.names.length - 1;
+
+        const proceed = () => {
+          state.isTransitioning = false;
+          if (isLast) {
+            openDiscussScreen();
+          } else {
+            state.currentIndex += 1;
+            state.hasSeenCurrent = false;
+            state.isFlipped = false;
+            renderRevealCard();
+          }
+        };
+
+        // Always flip card back face-down BEFORE switching to the next player's word
+        if (state.isFlipped) {
+          state.isTransitioning = true;
+          state.isFlipped = false;
+          els.flipCard.classList.remove("is-flipped");
+          playFlipSound(false);
+          updateRevealControls();
+          setTimeout(proceed, 420);
+        } else {
+          proceed();
+        }
+      }
+
+      function openDiscussScreen() {
+        const r = state.round;
+        els.starterPlayerName.textContent = r.starterName;
+        els.preRevealBlock.style.display = "flex";
+        els.postRevealBlock.style.display = "none";
+
+        const impostorNames = r.names.filter((_, idx) => r.impostorSet.has(idx));
+        els.resultImpostorLabel.textContent =
+          impostorNames.length > 1 ? "The Impostors" : "The Impostor";
+        els.resultImpostorNames.textContent = impostorNames.join(" & ");
+        els.resultSecretWord.textContent = r.word;
+        els.resultCategory.textContent = r.category;
+
+        showScreen("discuss");
+      }
+
+      // Event Listeners
+      els.playersMinus.addEventListener("click", () => {
+        if (state.playerCount > 3) {
+          state.playerCount -= 1;
+          savePrefs();
+          renderSetup();
+        }
+      });
+
+      els.playersPlus.addEventListener("click", () => {
+        if (state.playerCount < 12) {
+          state.playerCount += 1;
+          savePrefs();
+          renderSetup();
+        }
+      });
+
+      els.impostorsMinus.addEventListener("click", () => {
+        if (state.impostorCount > 1) {
+          state.impostorCount -= 1;
+          savePrefs();
+          renderSetup();
+        }
+      });
+
+      els.impostorsPlus.addEventListener("click", () => {
+        if (state.impostorCount < maxImpostorsFor(state.playerCount)) {
+          state.impostorCount += 1;
+          savePrefs();
+          renderSetup();
+        }
+      });
+
+      els.hintToggle.addEventListener("change", () => {
+        state.giveImpostorHint = els.hintToggle.checked;
+        savePrefs();
+      });
+
+      els.toggleNamesBtn.addEventListener("click", () => {
+        state.namesOpen = !state.namesOpen;
+        renderSetup();
+      });
+
+      els.selectAllCats.addEventListener("click", () => {
+        state.selectedCats = new Set(CATEGORIES.map((c) => c.id));
+        savePrefs();
+        renderSetup();
+      });
+
+      els.clearAllCats.addEventListener("click", () => {
+        state.selectedCats = new Set();
+        savePrefs();
+        renderSetup();
+      });
+
+      els.soundToggleBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        savePrefs();
+        updateSoundIcon();
+        if (state.soundOn) playFlipSound(true);
+      });
+
+      els.startGameBtn.addEventListener("click", startNewRound);
+
+      els.flipCard.addEventListener("click", toggleCardFlip);
+      els.flipCard.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleCardFlip();
+        }
+      });
+
+      els.nextPlayerBtn.addEventListener("click", advanceToNextPlayer);
+
+      els.revealImpostorBtn.addEventListener("click", () => {
+        els.preRevealBlock.style.display = "none";
+        els.postRevealBlock.style.display = "flex";
+        playRevealChord();
+      });
+
+      els.playAgainBtn.addEventListener("click", startNewRound);
+
+      els.backToSetupBtn.addEventListener("click", () => {
+        state.round = null;
+        showScreen("setup");
+        renderSetup();
+      });
+
+      els.exitRoundBtn.addEventListener("click", () => {
+        els.exitModal.classList.add("open");
+      });
+
+      els.cancelExitBtn.addEventListener("click", () => {
+        els.exitModal.classList.remove("open");
+      });
+
+      els.confirmExitBtn.addEventListener("click", () => {
+        els.exitModal.classList.remove("open");
+        state.round = null;
+        showScreen("setup");
+        renderSetup();
+      });
+
+      els.exitModal.addEventListener("click", (e) => {
+        if (e.target === els.exitModal) {
+          els.exitModal.classList.remove("open");
+        }
+      });
+
+      // Init
+      loadPrefs();
+      renderSetup();
+      showScreen("setup");
+    })();
+  </script>
+</body>
+</html>

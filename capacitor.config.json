@@ -1,0 +1,8 @@
+{
+  "appId": "com.kapil.impostor",
+  "appName": "Impostor",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F6F4EF"
+  }
+}
