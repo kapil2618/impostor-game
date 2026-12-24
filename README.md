@@ -1,23 +1,32 @@
-# Impostor — Android APK Build Kit (Capacitor 8 + GitHub Actions)
+# Impostor Game
 
-Builds a standalone offline Android APK (`app-debug.apk`) in GitHub Actions without installing Android Studio locally.
+An offline pass-and-play Impostor word game wrapped with Capacitor 8 for Android.
 
-## Quick Steps
+## Play in a Browser
 
-1. Create a new GitHub repository (public or private).
-2. Extract this zip and push its contents to the repo:
-   ```bash
-   cd impostor-android-apk-kit
-   git init
-   git add .
-   git commit -m "Initial Impostor Android kit"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/<repo-name>.git
-   git push -u origin main
-   ```
-3. Open your repo on GitHub -> **Actions** tab -> click the **Build Android APK** run.
-4. Once it turns green (~2-3 minutes), scroll down to **Artifacts** and download **impostor-debug-apk**.
-5. Unzip it to get `app-debug.apk`, send it to your friend's Android phone (WhatsApp, Telegram, or Quick Share), and tap to install (enable **Install unknown apps** if prompted).
+Open `www/index.html` directly in any modern web browser. No server or internet connection is required.
 
-## Editing the Game Later
-Edit `www/index.html`, commit, and push to `main`—GitHub Actions will automatically build a fresh APK.
+## Download the Android APK
+
+1. Open the **Actions** tab in this repository.
+2. Select the latest successful **Build Android APK** workflow run.
+3. Under **Artifacts**, download `impostor-debug-apk` (retained for 30 days).
+4. Extract the zip to get `app-debug.apk` and install it on your Android device.
+
+## Local Capacitor Setup
+
+```bash
+npm install
+npx cap add android
+npm run sync
+```
+
+## Repository Structure
+
+```text
+.
+├── .github/workflows/build-apk.yml  # GitHub Actions workflow to build the Android APK
+├── www/                             # Web game files (entry point: www/index.html)
+├── capacitor.config.json            # Capacitor configuration
+└── package.json                     # Dependencies and npm scripts
+```
